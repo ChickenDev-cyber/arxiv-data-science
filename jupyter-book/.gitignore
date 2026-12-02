@@ -2,4 +2,8 @@
 .venv/
 _build/
 __pycache__/
+.pytest_cache/
 .ipynb_checkpoints/
+data/hoang/
+data/huynhnhi/
+data/mannhi/

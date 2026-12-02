@@ -3,7 +3,6 @@
 Clean prose, normalize math and return sentence leaves. The default sentence
 backend is **spaCy `senter` on CPU**, selected after the 100-ID range benchmark.
 SaT, Punkt and rule-based segmentation remain available for comparison.
-See [comparison](../../../reports/module2-tokenizer-comparison.md).
 
 ## Setup
 
@@ -17,7 +16,7 @@ PYTHONPATH=src python -m arxiv_pipeline.standardization.download_models
 The explicit setup command installs the pinned official `en_core_web_sm` **3.8.0**
 wheel only when that version is missing. Parser calls use the installed model,
 run only `senter`, and never download models or silently fall back.
-SaT is optional: install `src/requirements-sat.txt` and run the same setup command
+SaT is optional: install `wtpsplit[onnx-cpu]` and run the same setup command
 with `--backend sat`. Its local paths can be configured with `ARXIV_SAT_MODEL`
 and `ARXIV_SAT_TOKENIZER`.
 
@@ -62,9 +61,6 @@ ARXIV_SENTENCE_BACKEND=rule PYTHONPATH=src python -m pytest -q \
 
 # Real selected backend smoke tests, after model setup:
 PYTHONPATH=src python -m pytest -q tests/test_spacy_backend.py
-
-# Check spaCy against all legacy expectations; known failures are reported honestly.
-PYTHONPATH=src python tools/evaluate_tokenizer_compatibility.py spacy
 ```
 
 `ARXIV_SENTENCE_BACKEND` supports `spacy` (default), `rule`, `punkt`, `sat`.
@@ -83,8 +79,7 @@ On 93 TeX versions from the 100-ID range sample, per-block spaCy took 17.3 secon
 batch 32 in the benchmark harness took 9.7 seconds. **Production still calls the
 model per block**, so use the per-block result (about 2.1 tokenizer-hours for
 40,000 similar TeX versions) when planning. This excludes the rest of the pipeline
-and is an extrapolation, not a guaranteed runtime. See the
-[range benchmark](../../../reports/module2-range-benchmark-2026-11-13.md).
+and is an extrapolation, not a guaranteed runtime.
 
 Unknown theorem/algorithm environments, metadata, legacy font declarations and
 formatting nested in commands such as resizebox are not fully interpreted.

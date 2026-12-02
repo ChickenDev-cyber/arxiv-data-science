@@ -121,7 +121,7 @@ git rev-parse HEAD
 
 `COMMIT_SHA` để trống cho tới khi người dùng commit/push; không tự điền commit cũ vì nó chưa chứa bản sửa local. Nếu chỉ thay notebook/tài liệu, fingerprint package giữ nguyên. Nếu sửa package Python, cần cập nhật fingerprint và kiểm chứng lại trước khi bàn giao.
 
-Chế độ `CODE_MODE='bundle'` và `tools/build_m2_release.py` vẫn giữ làm tùy chọn để phục hồi theo code ZIP cũ. Luồng clone thông thường không cần chạy công cụ tạo ZIP.
+Luồng chuẩn clone trực tiếp theo `COMMIT_SHA` từ repository GitHub, không cần đóng gói code ZIP riêng.
 
 Mỗi người chọn `OWNER`, `RUN_MODE`, `RUN_ID`. `fresh` dùng RUN_ID mới. `resume` dùng RUN_ID mới khác lượt nguồn và điền `RESUME_FROM` đến checkpoint Drive cũ. Notebook từ chối xóa/ghi đè output đã có và ghi snapshot mới sang thư mục run mới. Archive M1 được hash; resume kiểm owner/code/Python/input checksum trước chạy. Giữ commit gốc; nếu checkpoint cũ dùng bundle thì giữ bundle đó để khôi phục, không tự pull code mới.
 

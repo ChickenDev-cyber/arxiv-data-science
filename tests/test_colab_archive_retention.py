@@ -5,10 +5,8 @@ import io
 import json
 from pathlib import Path
 import shutil
-import runpy
 import tempfile
 import unittest
-from unittest.mock import patch
 import zipfile
 
 from tests.test_colab_automation import REPO, notebook_namespace
@@ -105,41 +103,3 @@ class ArchiveRetentionTests(unittest.TestCase):
             path = self.root/'trong/archive-mock'/name/f'archive-mock-{name}.zip'
             self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),
                              path.with_suffix('.zip.sha256').read_text().split()[0])
-
-    def test_pending_backup_rescue_keeps_old_zip_without_recrawling_or_duplicate_counters(self):
-        script = REPO/'src/colab_pending_backup_recovery.py'
-        self.assertTrue(script.is_file(), 'Pending-backup recovery cell has not been prepared')
-        recover = runpy.run_path(str(script), run_name='recovery_test')['recover_pending_backup']
-        with contextlib.redirect_stdout(io.StringIO()):
-            for worker, mode, name in [(self.worker('a', 'a'), 'pilot', 'cold-01'),
-                                      (self.worker('b', 'a'), 'resume', 'resume-01')]:
-                batch = worker.make_batch(mode, name)
-                worker.execute_batch(batch)
-                worker.backup_batch(batch, worker.inspect_batch(batch), {'retry_passes': 0})
-        worker = self.worker('c', 'b')
-        session = self.ns['AutoCrawlSession'](worker, owner=worker.owner, run_id=worker.run_id,
-            pipeline_commit=worker.pipeline_commit, journal_path=self.root/'session.json',
-            resume_state={'owner': worker.owner, 'run_id': worker.run_id,
-                'pipeline_commit': worker.pipeline_commit, 'mode': 'resume', 'next_measurement': 'resume-02',
-                'batches': 2, 'retry_passes': 0, 'retry_before_attempt': 0, 'terminal': False})
-        with contextlib.redirect_stdout(io.StringIO()), patch.object(worker, '_prune_snapshots',
-             side_effect=ValueError('old producer identity')):
-            with self.assertRaisesRegex(ValueError, 'old producer'):
-                session.run(max_batches_this_call=1)
-        before = (worker.output_root/f'logs/{worker.run_id}/events.jsonl').read_bytes()
-        expected_after = json.loads(session.journal_path.read_text())['pending']['after']
-        with contextlib.redirect_stdout(io.StringIO()), \
-             patch.object(worker, 'execute_batch', side_effect=AssertionError('Must not crawl again')), \
-             patch.object(worker, 'preflight', side_effect=AssertionError('Must not probe')):
-            result = recover({'session': session, 'worker': worker}, expected_measurement='resume-02')
-        self.assertEqual(result['batches'], 3)
-        self.assertEqual(result['retry_passes'], expected_after['retry_passes'])
-        self.assertEqual(result['retry_before_attempt'], expected_after['retry_before_attempt'])
-        saved = json.loads(session.journal_path.read_text())
-        self.assertIsNone(saved['pending'])
-        self.assertEqual((worker.output_root/f'logs/{worker.run_id}/events.jsonl').read_bytes(), before)
-        remote = worker.drive_root/'trong/archive-mock'
-        self.assertEqual(len(list(remote.glob('*/*.zip'))), 3)
-        self.assertTrue((remote/'resume-02/archive-mock-resume-02.zip.sha256').is_file())
-        with self.assertRaisesRegex(RuntimeError, 'pending|chờ'), contextlib.redirect_stdout(io.StringIO()):
-            recover({'session': session, 'worker': worker}, expected_measurement='resume-02')

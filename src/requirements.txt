@@ -1,6 +1,15 @@
-# T1 and its offline tests use only the Python standard library (Python >= 3.10).
-# T6 resource profiling and benchmark require psutil for full process tree RAM monitoring:
-psutil>=5.9.0
+# Python >= 3.10 (standard library handles M1 discovery, metadata, sources, and references).
+# Tested on Google Colab CPU with: psutil==5.9.5, pyarrow==23.0.1,
+# numpy==2.5.5, scipy==1.18.1, scikit-learn==1.9.1, rapidfuzz==3.14.6, lightgbm==4.7.0.
+
+# M1 benchmark/statistics & M2 parsing (rule backend)
+psutil>=5.9.5
 numpy>=1.26.0
 pandas>=2.0.0
 pyarrow>=14.0.0
+
+# M3 reference matching (CPU features, Logistic Regression, LightGBM ranker)
+scipy>=1.11.0
+scikit-learn>=1.5.0
+rapidfuzz>=3.0.0
+lightgbm>=4.0.0

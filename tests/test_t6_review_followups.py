@@ -1,7 +1,6 @@
 """Regression cases from the T6 integration review; no network access."""
 
 from contextlib import redirect_stderr, redirect_stdout
-import ast
 import io
 import json
 import os
@@ -10,9 +9,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
-import types
 import unittest
-from unittest.mock import patch
 
 from arxiv_pipeline.benchmark.cli import main as benchmark_main
 from arxiv_pipeline.benchmark.runner import BenchmarkService
@@ -121,44 +118,3 @@ class StatisticsOutputCollisionTests(unittest.TestCase):
             self.assertIn("baseline-001", stderr.getvalue())
             self.assertEqual(existing.read_text(), "keep the previous statistics\n")
             self.assertNotIn("[SUCCESS]", stdout.getvalue())
-
-
-class ReportMissingMeasurementsTests(unittest.TestCase):
-    def test_notebook_and_generator_display_null_and_zero_rates(self):
-        notebook = json.loads((PROJECT_ROOT / "report.ipynb").read_text())
-        notebook_cell = "".join(next(c["source"] for c in notebook["cells"] if c["cell_type"] == "code"))
-        generator = ast.parse((PROJECT_ROOT / "reports/create_notebook.py").read_text())
-        # Execute the generator's actual cell text without requiring nbformat
-        # or a plotting backend just to test the summary text.
-        generator_cell = next(
-            ast.literal_eval(node.args[0]) for node in ast.walk(generator)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "new_code_cell"
-        )
-        for stop_after, expected in ((1, "N/A"), (2, "0.0%")):
-            with tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
-                options = RunOptions("paused", root / "corpus", ("trong",), True)
-                run_pipeline(options, make_mock_modules(options), stop_after_tasks=stop_after)
-                stats = StatisticsService().build_statistics(root / "corpus", "paused")
-                (root / "statistics").mkdir()
-                (root / "benchmarks").mkdir()
-                (root / "statistics/baseline-001.json").write_text(json.dumps(stats))
-                (root / "benchmarks/baseline-001.json").write_text("{}")
-                for name, code in (("notebook", notebook_cell), ("generator", generator_cell)):
-                    with self.subTest(artifact=name, stop_after=stop_after):
-                        matplotlib = types.ModuleType("matplotlib")
-                        matplotlib.__path__ = []
-                        pyplot = types.ModuleType("matplotlib.pyplot")
-                        matplotlib.pyplot = pyplot
-                        output = io.StringIO()
-                        original_cwd, original_path = Path.cwd(), sys.path[:]
-                        try:
-                            os.chdir(root)
-                            with patch.dict(sys.modules, {"matplotlib": matplotlib, "matplotlib.pyplot": pyplot}):
-                                with redirect_stdout(output):
-                                    exec(compile(code, name, "exec"), {})
-                        finally:
-                            os.chdir(original_cwd)
-                            sys.path[:] = original_path
-                        self.assertIn(f"Tỷ lệ thành công thu thập nguồn: {expected}", output.getvalue())

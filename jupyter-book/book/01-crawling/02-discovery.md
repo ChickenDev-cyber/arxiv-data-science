@@ -1,9 +1,9 @@
-# 1.2 Khám phá bài báo (discovery)
-
-> **Người phụ trách:** Mẫn Nhi (`@NhiNgo49`)  
-> **Reviewer:** Hoàng (`huynhhuyhoang2006@gmail.com`)
-
 ---
+kernelspec:
+  name: python3
+  display_name: Python 3
+---
+# 1.2 Dò tìm danh sách bài báo
 
 ## 1. Mục tiêu
 
@@ -17,9 +17,9 @@ Việc phân biệt `excluded` và `unresolved` quan trọng: timeout, lỗi m�
 
 ## 2. Cấu hình dải ID
 
-Các dải hiện được khai báo trong `src/arxiv_pipeline/config.py` cho năm owner:
+Năm dải mã arXiv được phân công cho năm thành viên:
 
-| Owner | Bắt đầu | Kết thúc |
+| Thành viên | Bắt đầu | Kết thúc |
 |---|---:|---:|
 | `khang` | 2025-06, ID 20788 | 2025-07, ID 1658 |
 | `trong` | 2025-04, ID 17523 | 2025-05, ID 665 |
@@ -27,61 +27,86 @@ Các dải hiện được khai báo trong `src/arxiv_pipeline/config.py` cho n�
 | `man-nhi` | 2025-01, ID 12642 | 2025-01, ID 17641 |
 | `huynh-nhi` | 2024-09, ID 3594 | 2024-09, ID 8593 |
 
-Các mốc được cấu hình `inclusive=True`. Hàm `candidate_ids()` tạo ID theo tháng với phần số thứ tự gồm năm chữ số, ví dụ `2501.12642`. Nếu dải đi qua tháng tiếp theo, chương trình tăng tháng và bắt đầu lại số thứ tự theo mốc kết thúc đã cấu hình. Không nên suy luận số bài thực tế từ số ID ứng viên: nhiều ID có thể không tồn tại.
+Các mốc được tính gộp cả hai đầu (`inclusive`). Bộ sinh ID tạo mã theo tháng với phần số thứ tự gồm năm chữ số, ví dụ `2501.12642`. Nếu dải đi qua tháng tiếp theo, hệ thống tăng tháng, quét đến hết `99999` của tháng trước rồi đặt lại số thứ tự từ `00001` cho đến mốc kết thúc đã cấu hình của tháng sau. Không thể suy luận số bài thực tế từ tổng số ID ứng viên vì nhiều ID cuối tháng không tồn tại.
 
 ## 3. Quy trình xử lý
 
-```{mermaid}
-flowchart TD
-    A["Đọc RangeConfig"] --> B["Sinh candidate IDs"]
-    B --> C["Chia batch tối đa 100 ID"]
-    C --> D["Gửi arXiv Atom API"]
-    D --> E{"Feed hợp lệ và đầy đủ?"}
-    E -->|Có| F["Phân loại found / excluded"]
-    E -->|Không hoặc payload lỗi| G["Xác minh từng ID còn mơ hồ"]
-    G --> H{"Có entry hợp lệ?"}
-    H -->|Có| I["Found"]
-    H -->|Feed đầy đủ, không có entry| J["Excluded"]
-    H -->|Request / payload chưa xác minh| K["Unresolved"]
-    F --> L["Tổng hợp Result"]
-    I --> L
-    J --> L
-    K --> L
-```
+:::{figure} ../figures/m1-discovery-flow.svg
+:name: fig-m1-discovery-flow
+:alt: Sơ đồ quy trình dò tìm và xác minh bài báo T1 Discovery
+:width: 100%
+
+Quy trình sinh ID ứng viên, kiểm tra lô qua Atom API và phân loại trạng thái `found` / `excluded` / `unresolved`.
+:::
 
 ### 3.1. Sinh ID và chia batch
 
-`candidate_ids()` duyệt từng tháng trong cấu hình. `DiscoveryModule` mặc định dùng `batch_size=100`; tham số này có thể cấu hình nhưng không được vượt quá 100. `max_candidates` dùng để chạy thử trên một phần dải. Khi bị giới hạn, Result có `status=partial` và `data.complete=false`, kể cả khi mọi ID trong phần đã chạy đều được xác minh.
+Hệ thống duyệt từng tháng trong cấu hình để sinh danh sách ID ứng viên và chia thành các lô kích thước mặc định `100` ID (giới hạn tối đa cho mỗi truy vấn `id_list` của arXiv API). Khi chạy thử nghiệm giới hạn số lượng ứng viên, kết quả được đánh dấu `partial` kể cả khi mọi ID trong phạm vi thử đã được xác minh.
 
 ### 3.2. Gửi request và kiểm tra phản hồi
 
-`ApiClient.query()` gửi danh sách ID bằng arXiv Atom API. `parse_feed()` kiểm tra payload XML, entry lỗi, ID trả về ngoài batch và tính đầy đủ của phản hồi. HTTP 200 không tự động đồng nghĩa với thành công: nội dung vẫn phải là Atom feed hợp lệ.
+Hệ thống gửi danh sách ID tới arXiv Atom API và kiểm tra tính hợp lệ của XML, các entry lỗi, ID trả về ngoài danh sách truy vấn và tính đầy đủ của phân trang. Phản hồi HTTP 200 không tự động đồng nghĩa với thành công nếu nội dung Atom feed bị cắt xén hoặc thiếu mục.
 
-Client có timeout 30 giây, tối đa 3 lần gửi và khoảng cách mặc định 3 giây giữa request. Các lỗi mạng, HTTP 429 và một số lỗi server (500, 502, 503, 504) có thể được retry; nếu có `Retry-After`, client tôn trọng thời gian máy chủ yêu cầu.
+Client áp dụng timeout 30 giây, tối đa 3 lần thử cho mỗi request và thời gian chờ tối thiểu 3 giây giữa hai lần gọi. Các lỗi mạng, HTTP 429 và lỗi máy chủ (500, 502, 503, 504) được tự động thử lại, đồng thời tuân thủ thời gian chờ quy định trong header `Retry-After` nếu có.
 
-### 3.3. Xác minh ID còn mơ hồ
+### 3.3. Xác minh từng ID chưa đủ căn cứ phân loại
 
-Nếu batch có nhiều ID nhưng phản hồi không đủ để kết luận, module có thể truy vấn riêng từng ID. Một ID chỉ được đưa vào `excluded_ids` khi phản hồi riêng hợp lệ và đầy đủ nhưng không có entry tương ứng. Các trường hợp không xác minh được vẫn nằm trong `unresolved_ids`.
+Nếu một lô nhiều ID nhận phản hồi XML hợp lệ nhưng thiếu thông tin phân trang đầy đủ hoặc lỗi payload (`invalid_payload`), hệ thống giữ lại các ID đã xác nhận trong lô rồi truy vấn riêng từng ID còn thiếu. Ngược lại, nếu lô gặp lỗi `rate_limited` (HTTP 429), lỗi máy chủ 5xx hoặc lỗi mạng, hệ thống đánh dấu ngay các ID chưa xác định thành `unresolved` để không làm gia tăng lưu lượng request. Một ID chỉ được đưa vào `excluded` khi phản hồi đơn lẻ hợp lệ và đầy đủ nhưng không chứa entry tương ứng.
 
-### 3.4. Checkpoint và chạy tiếp
+### 3.4. Lưu điểm phục hồi và tiếp tục thực thi
 
-Discovery độc lập qua CLI chỉ xuất preview sau khi hàm xử lý kết thúc; nó không tự lưu checkpoint. Khi chạy qua T5, `DiscoveryModule` có thể nhận `CheckpointStore`. Runner lưu kết quả phân loại theo batch trong namespace `discovery_batches`; batch đã xác minh được dùng lại, chỉ ID unresolved cần truy vấn lại. Checkpoint được kiểm tra owner, cấu hình dải, số batch và danh sách ID để tránh dùng nhầm dữ liệu của scope khác.
+Kết quả phân loại Discovery được lưu checkpoint theo từng lô. Các lô đã xác minh được tái sử dụng khi khôi phục lượt chạy; chỉ những ID ở trạng thái `unresolved` mới cần truy vấn lại, đồng thời đối chiếu thông tin dải ID và danh sách lô để tránh dùng nhầm dữ liệu của phạm vi khác.
 
-## 4. Status của Result
+## 4. Trạng thái kết quả
 
-| Điều kiện | Status | Ý nghĩa |
+| Điều kiện | Trạng thái | Ý nghĩa |
 |---|---|---|
-| Duyệt hết dải và không còn ID unresolved | `success` | Discovery hoàn tất |
-| Bị giới hạn số candidate hoặc còn ID unresolved nhưng vẫn có kết quả hữu ích | `partial` | Có dữ liệu nhưng chưa hoàn tất |
+| Duyệt hết dải và không còn ID `unresolved` | `success` | Discovery hoàn tất |
+| Bị giới hạn số lượng hoặc còn ID `unresolved` nhưng có kết quả | `partial` | Có dữ liệu nhưng chưa hoàn tất |
 | Không xác minh được dữ liệu hữu ích | `failed` | Không có kết quả đủ tin cậy |
 
-Trong `Result.data`, các trường chính là `papers`, `unresolved_ids`, `excluded_ids` và `complete`. `provenance` ghi nguồn API, cấu hình dải, tổng số candidate, số đã kiểm tra và phương pháp xác minh.
+Đầu ra lưu danh sách bài tìm thấy (`found`), các ID bị loại (`excluded`), các ID chưa xác minh (`unresolved`) kèm thông tin truy vết nguồn API và số lượng ứng viên đã kiểm tra.
 
-## 5. So sánh nguồn và lựa chọn
+## 5. Lựa chọn nguồn dữ liệu
 
-Trong repository hiện tại, Discovery thực tế dùng **arXiv Atom API**. OAI-PMH arXivRaw được dùng ở T2 để lấy metadata và lịch sử phiên bản, không phải một phương án Discovery song song. Không tìm thấy module tích hợp Kaggle trong source code được cung cấp, vì vậy báo cáo không khẳng định Kaggle đã được triển khai hoặc benchmark. Nếu cần trình bày so sánh các nguồn như một phần nghiên cứu, phải ghi rõ đó là đánh giá thiết kế, không phải kết quả thực nghiệm của code hiện tại.
+Hệ thống sử dụng **arXiv Atom API** cho công đoạn Discovery (xác định danh sách ID tồn tại theo lô `id_list`), tách biệt với giao thức **OAI-PMH `arXivRaw`** dùng ở công đoạn Metadata để khai thác toàn bộ lịch sử phiên bản và chi tiết tác giả.
 
-## 6. Dữ liệu và biểu đồ
+## 6. Dữ liệu và biểu đồ từ kết quả thực nghiệm
 
-Script `scripts/prepare_mannhi.py` trích xuất các trường discovery có sẵn từ `accepted_results.jsonl` vào `data/mannhi/discovery.csv`. Với run mẫu cũ chỉ có summary thay vì toàn bộ `Result.data`, các cột chi tiết sẽ để trống; không được suy diễn số bài tìm được từ tổng số candidate. Bảng dải ID được sinh từ cấu hình đã xác nhận trong `config.py`.
+Toàn nhóm đã rà soát tổng cộng **179,012 ID ứng viên** để thu được đúng **25,000 bài báo hợp lệ** (`5,000` bài/thành viên). Hai dải bắc ngang ranh giới tháng (`trong`: `2504.17523–2505.00665` quét `83,142` ID; `khang`: `2506.20788–2507.01658` quét `80,870` ID) phải quét cạn tới `99999` của tháng đầu trước khi chuyển tháng mới, trong khi 3 dải nội tháng (`hoang`, `man-nhi`, `huynh-nhi`) quét đúng `5,000` ID.
 
+```{code-cell} python
+:tags: [remove-input]
+import sys
+from pathlib import Path
+import plotly.graph_objects as go
+
+root = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "myst.yml").exists())
+if str(root) not in sys.path:
+    sys.path.insert(0, str(root))
+
+from book.lib import unified
+
+m1 = unified.load_json("m1_final_corpus")
+owners = ["huynh-nhi", "man-nhi", "hoang", "trong", "khang"]
+candidates = [m1["by_owner"][o]["range"]["discovery_candidates"] for o in owners]
+found = [m1["by_owner"][o]["papers"] for o in owners]
+
+fig = go.Figure(data=[
+    go.Bar(name="ID ứng viên đã quét", x=owners, y=candidates, marker_color="#94a3b8", text=[f"{v:,}" for v in candidates], textposition="outside"),
+    go.Bar(name="Bài hợp lệ tìm thấy", x=owners, y=found, marker_color="#2563eb", text=[f"{v:,}" for v in found], textposition="outside"),
+])
+fig.update_layout(
+    title=f"Discovery toàn nhóm: {m1['total_discovery_candidates']:,} ứng viên → {m1['total_papers']:,} bài báo",
+    yaxis=dict(
+        title="Số lượng ID (thang log)",
+        type="log",
+        range=[3.0, 5.2],
+        tickvals=[1000, 5000, 10000, 50000, 100000],
+        ticktext=["1,000", "5,000", "10,000", "50,000", "100,000"],
+    ),
+    barmode="group",
+    template="plotly_white",
+)
+unified.render_plotly(fig, height=380)
+```

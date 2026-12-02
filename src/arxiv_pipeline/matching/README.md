@@ -7,7 +7,7 @@ Không có implementation giả của các module này trong source.
 ## Chạy local
 
 ```bash
-python -m pip install -r src/requirements-m3.txt
+python -m pip install -r src/requirements.txt
 PYTHONPATH=src python -m arxiv_pipeline.matching --config /path/run.json --preflight
 PYTHONPATH=src python -m arxiv_pipeline.matching --config /path/run.json
 ```
