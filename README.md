@@ -42,7 +42,7 @@ arXiv/
 └── tests/                            # Bộ kiểm thử đơn vị và tích hợp offline
 ```
 
-Các tài liệu kỹ thuật chi tiết hơn theo từng module nằm ở [`src/arxiv_pipeline/parsing/README.md`](src/arxiv_pipeline/parsing/README.md), [`src/arxiv_pipeline/standardization/README.md`](src/arxiv_pipeline/standardization/README.md) và [`src/arxiv_pipeline/matching/README.md`](src/arxiv_pipeline/matching/README.md).
+Các tài liệu kỹ thuật chi tiết hơn theo từng milestone nằm ở [`src/arxiv_pipeline/runner/README.md`](src/arxiv_pipeline/runner/README.md), [`src/arxiv_pipeline/parsing/README.md`](src/arxiv_pipeline/parsing/README.md), [`src/arxiv_pipeline/standardization/README.md`](src/arxiv_pipeline/standardization/README.md) và [`src/arxiv_pipeline/matching/README.md`](src/arxiv_pipeline/matching/README.md).
 
 ## Cài đặt môi trường
 

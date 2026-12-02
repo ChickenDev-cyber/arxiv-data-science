@@ -1,95 +1,50 @@
-# Module 2 — Khang: LaTeX standardization
+# Milestone 2: Chuẩn hóa LaTeX và tách câu (`standardization`)
 
-Clean prose, normalize math and return sentence leaves. The default sentence
-backend is **spaCy `senter` on CPU**, selected after the 100-ID range benchmark.
-SaT, Punkt and rule-based segmentation remain available for comparison.
+Module 2 cung cấp các hàm làm sạch lệnh trình bày LaTeX, chuẩn hóa công thức toán học và tách đoạn văn xuôi thành từng câu lá cho Module 3 (`hierarchy`).
 
-## Setup
-
-Tested with Python **3.12**. Run from the repository root:
-
-```bash
-python -m pip install -r src/requirements.txt
-PYTHONPATH=src python -m arxiv_pipeline.standardization.download_models
-```
-
-The explicit setup command installs the pinned official `en_core_web_sm` **3.8.0**
-wheel only when that version is missing. Parser calls use the installed model,
-run only `senter`, and never download models or silently fall back.
-SaT is optional: install `wtpsplit[onnx-cpu]` and run the same setup command
-with `--backend sat`. Its local paths can be configured with `ARXIV_SAT_MODEL`
-and `ARXIV_SAT_TOKENIZER`.
-
-## API
+## Giao diện sử dụng
 
 ```python
 from arxiv_pipeline.standardization import (
-    clean_latex, normalize_math, tokenize_sentences, process_prose,
+    clean_latex,
+    normalize_math,
+    tokenize_sentences,
+    process_prose,
 )
 
-clean_latex(r"\textbf{Result}")  # 'Result'
-normalize_math(r"Use \( x \).")  # 'Use $x$.'
+clean_latex(r"\textbf{Result}")                       # 'Result'
+normalize_math(r"Use \( x \).")                       # 'Use $x$.'
 sentences = process_prose(r"\textbf{Our method} works. Another result follows.")
 ```
 
-- `clean_latex(text: str) -> str`: remove known layout commands, unwrap text styles;
-  preserve math, citations and unfamiliar commands. Caption text is cleaned recursively.
-- `normalize_math(text: str) -> str`: inline math becomes `$...$`, display math
-  becomes an `equation` environment; mathematical expressions remain intact.
-- `tokenize_sentences(text: str, *, backend=None) -> list[str]`: default spaCy `senter`;
-  return slices of original text, keeping punctuation. Protect math/commands,
-  known abbreviations and URLs/emails; accept only period boundaries.
-- `process_prose(text, custom_tokenizer=None) -> list[str]`: cleanup → normalize
-  math → tokenize. Input is prose already separated from block math/figures by
-  Module 3, with citation keys rewritten by Module 4.
+Các hàm chính:
+- `clean_latex(text)`: xóa các lệnh căn lề/bố cục (`\centering`, `\vspace`, `[htpb]`), mở nội dung trong lệnh kiểu chữ (`\textbf`, `\emph`), làm sạch đệ quy nội dung caption, đồng thời giữ nguyên công thức toán và `\cite`/`\ref`.
+- `normalize_math(text)`: đưa công thức nội dòng (`\( ... \)`, `\begin{math}`) về `$ ... $` và công thức khối (`$$ ... $$`, `\[ ... \]`, `align`, `gather`) về `\begin{equation} ... \end{equation}`.
+- `tokenize_sentences(text, *, backend=None)`: tách văn bản đã chuẩn hóa thành từng câu theo dấu chấm cuối câu, giữ nguyên dấu câu và tránh cắt nhầm bên trong công thức toán, trích dẫn, số thập phân, URL/email hoặc các từ viết tắt phổ biến (`Fig.`, `Eq.`, `et al.`, `i.e.`, `e.g.`).
+- `process_prose(text, custom_tokenizer=None)`: chạy nối tiếp `clean_latex` -> `normalize_math` -> `tokenize_sentences`.
 
-Module 3 calls this module through existing `leaf_parser` entry points. It removes
-comment environments, opens abstract content, and consumes direct prose labels and
-proof wrappers. Formula/figure nodes remain separate from prose sentences.
+## Lựa chọn backend tách câu
 
-## Backends and tests
+Biến môi trường `ARXIV_SENTENCE_BACKEND` nhận một trong 4 giá trị `rule` (mặc định), `spacy`, `punkt`, hoặc `sat`. Nếu truyền tham số `backend="..."` trực tiếp vào `tokenize_sentences`, tham số này sẽ ghi đè biến môi trường. Module không tự fallback khi thiếu model hoặc thư viện của backend đang chọn.
+
+Mặc định pipeline chạy backend `rule` (chỉ dùng biểu thức chính quy và danh sách từ vựng nội bộ `vocab.txt`, không cần tải model ngoài). Nếu cần đối chiếu thêm với backend `spacy` (`en_core_web_sm` 3.8.0) hoặc `sat`, cài đặt thư viện tương ứng và tải model trước qua:
 
 ```bash
-# Deterministic baseline regression; no NLP model needed for these paths.
-ARXIV_SENTENCE_BACKEND=rule PYTHONPATH=src python -m pytest -q \
-  tests/test_standardization_tokenizer.py tests/test_standardization_math.py \
-  tests/test_standardization_prose.py tests/test_tokenizer_backend.py \
-  tests/test_segmentation_utils.py tests/test_prose_structure_fixes.py \
-  tests/test_hierarchy_item_boundary.py tests/test_leaf_parser.py \
-  tests/test_hierarchy_builder.py tests/test_hierarchy_contracts.py \
-  tests/test_hierarchy_corpus.py tests/test_review_fixes.py tests/parsing
-
-# Real selected backend smoke tests, after model setup:
-PYTHONPATH=src python -m pytest -q tests/test_spacy_backend.py
+PYTHONPATH=src python -m arxiv_pipeline.standardization.download_models
 ```
 
-`ARXIV_SENTENCE_BACKEND` supports `spacy` (default), `rule`, `punkt`, `sat`.
-Explicit `tokenize_sentences(text, backend="rule")` overrides the environment.
-Punkt/SaT need their optional requirements and model setup documented in the
-experiment reports. An invalid backend raises an error.
+## Giới hạn đã biết
 
-## Known limitations
+- Bộ làm sạch xử lý bảo toàn theo cú pháp phổ biến, không biên dịch macro tự định nghĩa hoặc các lệnh lồng phức tạp (như `\resizebox`), nên những đoạn lỗi cú pháp nặng được giữ nguyên ở mức an toàn.
+- Ở bài toán tách câu, một số viết tắt tên riêng kết thúc bằng dấu chấm ở cuối câu có thể bị gộp sang câu kế tiếp khi dùng bộ tách câu học máy.
 
-spaCy scored 10/12 diagnostic cases and passed 35/40 legacy expectations in the
-saved hybrid experiment. It can merge sentences after sentence-final initials,
-U.S., or a method name ending in a period. Masking technical spans may remove
-useful context. The sample is small and is not a held-out corpus benchmark.
+## Kiểm thử
 
-On 93 TeX versions from the 100-ID range sample, per-block spaCy took 17.3 seconds;
-batch 32 in the benchmark harness took 9.7 seconds. **Production still calls the
-model per block**, so use the per-block result (about 2.1 tokenizer-hours for
-40,000 similar TeX versions) when planning. This excludes the rest of the pipeline
-and is an extrapolation, not a guaranteed runtime.
-
-Unknown theorem/algorithm environments, metadata, legacy font declarations and
-formatting nested in commands such as resizebox are not fully interpreted.
-Malformed syntax is handled conservatively. This is not a TeX compiler.
-Model/corpus binaries and local experiment outputs are not committed.
-
-`clean_latex` is defined directly in `cleaner.py` and re-exported by the package.
-Both imports work; the former `clean_text` name has been removed:
-
-```python
-from arxiv_pipeline.standardization import clean_latex
-# Or: from arxiv_pipeline.standardization.cleaner import clean_latex
+```bash
+PYTHONPATH=src python -m unittest \
+  tests/test_tokenizer_backend.py \
+  tests/test_standardization_math.py \
+  tests/test_standardization_prose.py \
+  tests/test_standardization_tokenizer.py \
+  tests/test_model_setup.py -v
 ```
