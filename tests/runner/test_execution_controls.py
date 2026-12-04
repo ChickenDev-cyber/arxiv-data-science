@@ -79,10 +79,10 @@ class ExecutionControlsTests(unittest.TestCase):
         modules = MockModuleFactory().build(options, None)
         original = modules.references.fetch_references
         statuses = iter([429, 200, 429])
-        def mixed(*args):
-            value = original(*args)
+        def mixed(*args, **kwargs):
+            value = original(*args, **kwargs)
             if next(statuses) == 429:
-                value.update(status='failed', data=None, error={
+                value.update(status='failed', data=None, missing_fields=[], error={
                     'code': 'rate_limited', 'message': 'HTTP 429', 'retryable': True, 'http_status': 429})
             return value
         with patch.object(modules.references, 'fetch_references', side_effect=mixed):
