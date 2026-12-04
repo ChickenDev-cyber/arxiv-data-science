@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HCMUS Data Science Poster (Portrait A2) — arXiv Pipeline &amp; Citation Ranking</title>
+  <link rel="icon" href="data:," />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="studio-mode">
+  <!-- Floating non-exported controls for interactive 3D camera & framing -->
+  <aside class="studio-toolbar" id="studio-toolbar" aria-label="3D Poster Controls">
+    <div class="studio-brand">
+      <span>HCMUS A2 Poster Studio</span>
+    </div>
+    <div class="studio-control">
+      <label for="ctrl-yaw">3D Yaw</label>
+      <input id="ctrl-yaw" type="range" min="-60" max="60" value="28" />
+    </div>
+    <div class="studio-control">
+      <label for="ctrl-pitch">Pitch</label>
+      <input id="ctrl-pitch" type="range" min="12" max="55" value="26" />
+    </div>
+    <div class="studio-control">
+      <label for="ctrl-zoom">Zoom</label>
+      <input id="ctrl-zoom" type="range" min="75" max="140" value="104" />
+    </div>
+    <div class="studio-control">
+      <label for="ctrl-light">Light</label>
+      <input id="ctrl-light" type="range" min="60" max="200" value="125" />
+    </div>
+    <button id="btn-fit" class="studio-btn" type="button">Fit Screen</button>
+    <button id="btn-actual" class="studio-btn" type="button">100% Scale</button>
+    <button id="btn-export-preview" class="studio-btn primary" type="button">Toggle Clean View</button>
+  </aside>
+
+  <div class="poster-stage" id="poster-stage">
+    <main class="poster-sheet" id="poster-sheet">
+      <!-- ==================== HEADER BANNER ==================== -->
+      <header class="poster-header">
+        <div class="header-copy">
+          <div class="header-pills">
+            <span class="pill pill-hcmus">VNU-HCM · University of Science (HCMUS) · FIT</span>
+            <span class="pill pill-accent">Introduction to Data Science</span>
+            <span class="pill pill-mono">Zero External Knowledge · CPU-Only</span>
+          </div>
+          <h1 class="poster-title">
+            End-to-End arXiv LaTeX Pipeline &amp; Citation Entity Ranking
+          </h1>
+          <p class="poster-subtitle">
+            Multi-Version TeX Hierarchy Parsing, Content Deduplication &amp; 24-Feature Linear Ranking across 25,000 Papers
+          </p>
+          <div class="authors-row">
+            <span class="authors-names">Huy Hoang · Man Nhi · Huynh Nhi · Minh Trong · Phuc Khang</span>
+            <span class="authors-sep">|</span>
+            <span>5 Time Partitions × 5,000 Papers · 6 Parquet Tables (1,199.45 MiB)</span>
+          </div>
+        </div>
+
+        <!-- 3D Three.js Hero Sculpture + Isometric SVG Fallback -->
+        <div class="header-3d-frame" id="hero-3d-frame">
+          <canvas id="hero-3d-canvas" width="370" height="228"></canvas>
+          <div class="hero-3d-fallback" id="hero-3d-fallback" aria-hidden="true"></div>
+          <div class="hero-3d-badge">
+            <span>M1: .tex Corpus</span>
+            <span>M2: Tree &amp; Dedup</span>
+            <span>M3: Top-5 MRR</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- ==================== TWO-COLUMN BODY ==================== -->
+      <div class="poster-body">
+        <!-- LEFT COLUMN (Option 1 Context, KPIs, Hygiene, Takeaways, QR) -->
+        <section class="col-left">
+          <!-- Objective & Constraints -->
+          <article class="card card-tint">
+            <div class="section-kicker">
+              <h2>Objective &amp; Constraints</h2>
+              <span class="section-tag">25k Corpus</span>
+            </div>
+            <p class="prose">
+              Build a closed, reproducible scholarly pipeline over <strong>25,000 arXiv papers</strong> spanning 5 ID partitions (5,000 each), transforming raw versioned LaTeX archives into hierarchical document trees and top-5 citation matches.
+            </p>
+            <ul class="constraint-list">
+              <li>
+                <span class="bullet-dot"></span>
+                <span><strong>Zero External Knowledge (M3):</strong> Predictions use only internal M1–M2 outputs—no external APIs or pretrained LLMs.</span>
+              </li>
+              <li>
+                <span class="bullet-dot"></span>
+                <span><strong>100% CPU Execution:</strong> Scalable extraction, parsing, TF-IDF &amp; logistic ranking without GPU hardware.</span>
+              </li>
+            </ul>
+          </article>
+
+          <!-- Headline KPIs -->
+          <article class="card">
+            <div class="section-kicker">
+              <h2>Headline Results</h2>
+              <span class="section-tag">M1 → M3</span>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-tile highlight">
+                <div class="kpi-value">0.9999</div>
+                <div class="kpi-label">Overall MRR@5</div>
+                <div class="kpi-sub">1.0000 on Valid &amp; Test</div>
+              </div>
+              <div class="kpi-tile">
+                <div class="kpi-value">25,000</div>
+                <div class="kpi-label">arXiv Papers</div>
+                <div class="kpi-sub">40,896 declared versions</div>
+              </div>
+              <div class="kpi-tile">
+                <div class="kpi-value">-31.59%</div>
+                <div class="kpi-label">Element Dedup</div>
+                <div class="kpi-sub">16.22M → 11.10M unique</div>
+              </div>
+              <div class="kpi-tile">
+                <div class="kpi-value">24</div>
+                <div class="kpi-label">Model Features</div>
+                <div class="kpi-sub">5 groups · 1.56M train pairs</div>
+              </div>
+            </div>
+            <div class="error-drop-banner">
+              <span>Non-Rank-1 Failures (35,373 queries)</span>
+              <strong>905 → 6 (-99.3%)</strong>
+            </div>
+          </article>
+
+          <!-- M3 Dataset & Labeling Audit (fills left column rhythm cleanly) -->
+          <article class="card">
+            <div class="section-kicker">
+              <h2>M3 Labeling &amp; Split Inventory</h2>
+              <span class="section-tag">101,441 Rows</span>
+            </div>
+            <div class="split-mini-grid">
+              <div class="split-stat">
+                <span class="split-stat-val">35,373</span>
+                <span class="split-stat-lbl">Matched Groundtruth</span>
+                <span class="split-stat-sub">1,880 manual · 33,493 auto</span>
+              </div>
+              <div class="split-stat">
+                <span class="split-stat-val">65,816</span>
+                <span class="split-stat-lbl">Non-arXiv (no_match)</span>
+                <span class="split-stat-sub">242 unreviewed · 10 ambig.</span>
+              </div>
+            </div>
+            <p class="prose" style="margin-top:8px; font-size:11.6px;">
+              <strong>2,525 sampled papers</strong> (1,934 with BibTeX): <strong>2,505</strong> train · <strong>10</strong> valid (511 queries) · <strong>10</strong> test (528 queries).
+            </p>
+          </article>
+
+          <!-- Anti-Leakage & Model Design -->
+          <article class="card">
+            <div class="section-kicker">
+              <h2>Anti-Leakage &amp; Model Choice</h2>
+              <span class="section-tag">features-v1</span>
+            </div>
+            <div class="hygiene-grid">
+              <div class="hygiene-item">
+                <div class="hygiene-item-title">Strict Paper-Level Isolation</div>
+                <div class="hygiene-item-desc">
+                  5-fold <span class="mono-inline">GroupKFold</span> by paper ID; <span class="mono-inline">valid</span> (10 papers, 511 queries) &amp; <span class="mono-inline">test</span> (10 papers, 528 queries) never touch training or vocab fitting.
+                </div>
+              </div>
+              <div class="hygiene-item">
+                <div class="hygiene-item-title">Train-Only TF-IDF &amp; Scaling</div>
+                <div class="hygiene-item-desc">
+                  Char n-gram <span class="mono-inline">char_wb (3–5)</span> vocabulary (<strong>109,864</strong> terms) &amp; fold Z-scores are fit strictly on training titles.
+                </div>
+              </div>
+              <div class="hygiene-item">
+                <div class="hygiene-item-title">Transparent Linear Model vs. LightGBM</div>
+                <div class="hygiene-item-desc">
+                  <span class="mono-inline">LogisticRegression(C=0.1)</span> hits <strong>0.999898</strong> 5-fold CV (vs. LightGBM <strong>0.999869</strong>) and exports auditable <span class="mono-inline">JSON</span> weights instead of binary <span class="mono-inline">pickle</span>.
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Key Takeaways -->
+          <article class="card">
+            <div class="section-kicker">
+              <h2>Key Engineering Insights</h2>
+              <span class="section-tag">Highlights</span>
+            </div>
+            <div class="takeaway-list">
+              <div class="takeaway-item">
+                <span class="takeaway-badge">A</span>
+                <span><strong>Within-paper competition rules:</strong> <span class="mono-inline">gap_to_best</span> achieves <strong>0.99895</strong> directional AUC, outperforming raw text overlap alone.</span>
+              </div>
+              <div class="takeaway-item">
+                <span class="takeaway-badge">B</span>
+                <span><strong>Collinearity correction works:</strong> Negative weights on <span class="mono-inline">token_set_ratio</span> cancel false positives on short titles inside longer ones.</span>
+              </div>
+              <div class="takeaway-item">
+                <span class="takeaway-badge">C</span>
+                <span><strong>Resilient without IDs:</strong> Masking arXiv IDs keeps MRR@5 at <strong>0.9970</strong>; author &amp; title features resolve ambiguous matches.</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- QR & Deliverables -->
+          <article class="card qr-card">
+            <div class="qr-flex">
+              <div class="qr-box">
+                <img src="assets/qr-github.svg" alt="QR Code to arXiv Data Science Repository" />
+              </div>
+              <div class="qr-meta">
+                <div class="qr-title">Full Jupyter Book &amp; Codebase</div>
+                <div class="qr-url">github.com/ChickenDev-cyber/arvix-report</div>
+                <p class="qr-sub">
+                  Scan to inspect interactive Plotly diagnostics, M1–M3 benchmarks, and full reproducible Parquet schemas.
+                </p>
+              </div>
+            </div>
+            <div class="parquet-strip">
+              <span class="pq-chip">papers.parquet</span>
+              <span class="pq-chip">references.parquet</span>
+              <span class="pq-chip">elements.parquet</span>
+              <span class="pq-chip">hierarchy.parquet</span>
+              <span class="pq-chip">bibtex.parquet</span>
+              <span class="pq-chip">predictions.parquet</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- RIGHT COLUMN (Option 1 Numbered Research Blocks 1 -> 5) -->
+        <section class="col-right">
+          <!-- Block 1: End-to-End 3-Stage Pipeline -->
+          <article class="result-block block-1">
+            <div class="block-header">
+              <div class="block-title-wrap">
+                <span class="block-num">1</span>
+                <h2 class="block-title">Closed-Loop 3-Stage Pipeline Architecture (M1 → M2 → M3)</h2>
+              </div>
+              <span class="block-meta">6 Parquet Tables · 1,199.45 MiB</span>
+            </div>
+            <div id="chart-pipeline" style="flex:1; min-height:0;"></div>
+          </article>
+
+          <!-- Block 2: Parsing & Deduplication Statistics -->
+          <article class="result-block block-2">
+            <div class="block-header">
+              <div class="block-title-wrap">
+                <span class="block-num">2</span>
+                <h2 class="block-title">Parsing Coverage &amp; Multi-Version Deduplication (M1 &amp; M2)</h2>
+              </div>
+              <span class="block-meta">16.19M Tree Edges · 975,674 BibTeX Rows</span>
+            </div>
+            <div class="split-2col">
+              <div id="chart-coverage"></div>
+              <div id="chart-dedup"></div>
+            </div>
+          </article>
+
+          <!-- Block 3: 24 Engineered Features & Multicollinearity -->
+          <article class="result-block block-3">
+            <div class="block-header">
+              <div class="block-title-wrap">
+                <span class="block-num">3</span>
+                <h2 class="block-title">24 Engineered Features, Linear Weights &amp; Multicollinearity Insight</h2>
+              </div>
+              <span class="block-meta">5 Feature Groups · 1,561,952 Train Pairs (1 : 44.5)</span>
+            </div>
+            <div class="features-layout">
+              <div id="chart-features"></div>
+              <div class="insight-stack">
+                <div class="insight-box purple">
+                  <div class="insight-head">
+                    <span>1. Within-Entry Competition (<span class="mono-inline">group</span>)</span>
+                    <span class="mono-inline">AUC 0.99895</span>
+                  </div>
+                  <p class="insight-body">
+                    <span class="mono-inline">gap_to_best</span> averages <strong>0.00065</strong> on true links vs. <strong>0.5502</strong> on negatives, earning the strongest negative weight (<strong>-3.317</strong>), paired with <span class="mono-inline">n_candidates</span> (<strong>-1.957</strong>) to calibrate group size.
+                  </p>
+                </div>
+                <div class="insight-box red">
+                  <div class="insight-head">
+                    <span>2. Pure Identifier Signal (<span class="mono-inline">id</span>)</span>
+                    <span class="mono-inline">0 False Positives</span>
+                  </div>
+                  <p class="insight-body">
+                    <span class="mono-inline">id_exact</span> fires on <strong>21.68%</strong> of positive pairs and <strong>0.0000%</strong> across all 1,527,618 negative pairs (<strong>+3.244</strong>), while <span class="mono-inline">id_conflict</span> penalizes mismatched IDs (<strong>-1.453</strong>).
+                  </p>
+                </div>
+                <div class="insight-box blue">
+                  <div class="insight-head">
+                    <span>3. Multicollinearity Compensation (<span class="mono-inline">title</span>)</span>
+                    <span class="mono-inline">Bias Fix</span>
+                  </div>
+                  <p class="insight-body">
+                    Although <span class="mono-inline">token_set_ratio</span> (AUC 0.995) and <span class="mono-inline">contain_e_in_r</span> (0.995) look strong alone, subset overlap inflates negative means (0.446 vs. 0.054 Jaccard). LR assigns <strong>negative weights (-1.626, -1.512)</strong> to cancel subset bias while boosting symmetric <span class="mono-inline">jaccard</span> (<strong>+1.882</strong>) &amp; <span class="mono-inline">tfidf_char_cos</span> (<strong>+1.515</strong>).
+                  </p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Block 4: Ranking Performance Baseline vs LR -->
+          <article class="result-block block-4">
+            <div class="block-header">
+              <div class="block-title-wrap">
+                <span class="block-num">4</span>
+                <h2 class="block-title">Ranking Performance: Baseline vs. Logistic Regression (C = 0.1)</h2>
+              </div>
+              <span class="block-meta">35,373 Matched · 101,441 Rows</span>
+            </div>
+            <div class="mrr-layout">
+              <div id="chart-mrr"></div>
+              <div class="mrr-table-wrap">
+                <table class="metrics-table">
+                  <thead>
+                    <tr>
+                      <th>Split / Subset</th>
+                      <th>|Q|</th>
+                      <th>Baseline</th>
+                      <th>LR (C=0.1)</th>
+                      <th>Hits@1</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Valid · Manual</td>
+                      <td class="num-mono">435</td>
+                      <td class="num-mono">0.974138</td>
+                      <td class="num-mono win-val">1.000000</td>
+                      <td class="num-mono win-val">100.0%</td>
+                    </tr>
+                    <tr>
+                      <td>Valid · All</td>
+                      <td class="num-mono">511</td>
+                      <td class="num-mono">0.977984</td>
+                      <td class="num-mono win-val">1.000000</td>
+                      <td class="num-mono win-val">100.0%</td>
+                    </tr>
+                    <tr>
+                      <td>Test · Manual</td>
+                      <td class="num-mono">431</td>
+                      <td class="num-mono">0.997680</td>
+                      <td class="num-mono win-val">1.000000</td>
+                      <td class="num-mono win-val">100.0%</td>
+                    </tr>
+                    <tr>
+                      <td>Test · All</td>
+                      <td class="num-mono">528</td>
+                      <td class="num-mono">0.998106</td>
+                      <td class="num-mono win-val">1.000000</td>
+                      <td class="num-mono win-val">100.0%</td>
+                    </tr>
+                    <tr>
+                      <td>All Manual Audit</td>
+                      <td class="num-mono">1,880</td>
+                      <td class="num-mono">0.984530</td>
+                      <td class="num-mono win-val">1.000000</td>
+                      <td class="num-mono win-val">100.0%</td>
+                    </tr>
+                    <tr class="row-total">
+                      <td>Overall Corpus</td>
+                      <td class="num-mono">35,373</td>
+                      <td class="num-mono">0.984780</td>
+                      <td class="num-mono win-val">0.999901</td>
+                      <td class="num-mono win-val">99.98%</td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div class="rank-summary-strip">
+                  <strong>Error Compression:</strong> Baseline misses Rank-1 on <strong>905</strong> queries (777 at ranks 2–5, <strong>128 unranked</strong>). Our model resolves all 57 manual misses and reduces overall non-Rank-1 cases to just <strong>6</strong> (<span class="delta-pill">+0.01512 MRR@5</span>).
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Block 5: Masked-ID Ablation & Forensic Error Anatomy -->
+          <article class="result-block block-5">
+            <div class="block-header">
+              <div class="block-title-wrap">
+                <span class="block-num">5</span>
+                <h2 class="block-title">Feature Group Ablation (Normal vs. Masked-ID) &amp; Forensic Error Audit</h2>
+              </div>
+              <span class="block-meta">34,334 Train Queries · 6 Total Disagreements</span>
+            </div>
+            <div class="ablation-layout">
+              <div id="chart-ablation"></div>
+              <div class="forensic-card">
+                <div>
+                  <div class="forensic-title">Anatomy of All 6 Remaining Disagreements (0.017%)</div>
+                  <div class="forensic-bars">
+                    <div class="forensic-row">
+                      <span>Auto-Label Noise (Model Correct)</span>
+                      <span class="forensic-tag tag-blue">4 / 6 cases</span>
+                    </div>
+                    <div class="forensic-row">
+                      <span>Hyphenation / Subsumption (Rank 2)</span>
+                      <span class="forensic-tag tag-amber">1 / 6 cases</span>
+                    </div>
+                    <div class="forensic-row">
+                      <span>Upstream M2 \bibitem Parse (Unranked)</span>
+                      <span class="forensic-tag tag-red">1 / 6 cases</span>
+                    </div>
+                  </div>
+                </div>
+                <p class="insight-body" style="margin-top:6px; border-top:1px dashed var(--border-strong); padding-top:6px;">
+                  <strong>Takeaway:</strong> 4 of 6 logged errors stem from heuristic auto-label noise; only <strong>2 genuine system errors</strong> remain across 35,373 queries.
+                </p>
+              </div>
+            </div>
+          </article>
+        </section>
+      </div>
+
+      <!-- ==================== FOOTER ==================== -->
+      <footer class="poster-footer">
+        <div class="footer-left">
+          <span>VNU-HCM · University of Science (HCMUS) · Faculty of Information Technology</span>
+        </div>
+        <div class="footer-right">
+          Portrait A2 (420 × 594 mm) · Built with HTML/CSS/SVG + Three.js WebGL · Exported at 300 DPI
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module" src="poster.js"></script>
+</body>
+</html>
